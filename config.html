@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>内容配置管理 - 智能验真系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2ff7;
+            --bg-dark: #0a0a0f;
+            --bg-card: rgba(20, 20, 30, 0.9);
+            --border: rgba(0, 212, 255, 0.2);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: #fff;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 47, 247, 0.1));
+            border-bottom: 1px solid var(--border);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4);
+        }
+        
+        .btn-default {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid var(--border);
+        }
+        
+        .btn-default:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+        
+        .config-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-item {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .nav-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+        }
+        
+        .config-panel {
+            display: none;
+        }
+        
+        .config-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .panel-header {
+            margin-bottom: 24px;
+        }
+        
+        .panel-header h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        
+        .panel-header p {
+            color: rgba(255,255,255,0.5);
+            font-size: 14px;
+        }
+        
+        .form-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .form-section h3 {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+        }
+        
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+        
+        .protocol-sections {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .protocol-item {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .protocol-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .protocol-number {
+            background: var(--primary);
+            color: #000;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .protocol-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .icon-btn.add {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+        
+        .icon-btn.delete {
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+        }
+        
+        .icon-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .add-section-btn {
+            width: 100%;
+            padding: 16px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            color: var(--primary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .add-section-btn:hover {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: var(--primary);
+        }
+        
+        .preview-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .preview-panel.open {
+            right: 0;
+        }
+        
+        .preview-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .preview-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        
+        .preview-frame {
+            width: 100%;
+            height: 700px;
+            border: none;
+            border-radius: 12px;
+            background: #fff;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 24px;
+            color: #fff;
+            font-size: 14px;
+            z-index: 2000;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+        }
+        
+        .toast.success {
+            border-color: #00ff88;
+        }
+        
+        .toast.error {
+            border-color: #ff3366;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 内容配置管理</h1>
+        <div class="header-actions">
+            <button class="btn btn-default" onclick="togglePreview()">👁 预览</button>
+            <button class="btn btn-primary" onclick="saveConfig()">💾 保存配置</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="config-nav">
+            <div class="nav-item active" onclick="switchTab('app')">应用信息</div>
+            <div class="nav-item" onclick="switchTab('protocol')">用户协议</div>
+            <div class="nav-item" onclick="switchTab('home')">首页内容</div>
+            <div class="nav-item" onclick="switchTab('results')">结果页面</div>
+            <div class="nav-item" onclick="switchTab('messages')">提示消息</div>
+        </div>
+        
+        <!-- 应用信息 -->
+        <div id="panel-app" class="config-panel active">
+            <div class="panel-header">
+                <h2>应用信息配置</h2>
+                <p>修改应用名称、标语等基础信息</p>
+            </div>
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label">应用名称</label>
+                    <input type="text" class="form-input" id="app-name" placeholder="智能验真系统">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">宣传标语</label>
+                    <input type="text" class="form-input" id="app-slogan" placeholder="一物一码 · 溯源验真 · 守护正品">
+                </div>
+            </div>
+            <div class="form-section">
+                <h3>页脚信息</h3>
+                <div class="form-group">
+                    <label class="form-label">品牌名称</label>
+                    <input type="text" class="form-input" id="app-footer-brand" placeholder="智能验真系统">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">副标题</label>
+                    <input type="text" class="form-input" id="app-footer-tagline" placeholder="安全 · 快速 · 可信">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 用户协议 -->
+        <div id="panel-protocol" class="config-panel">
+            <div class="panel-header">
+                <h2>用户协议配置</h2>
+                <p>修改用户协议标题和各章节内容</p>
+            </div>
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label">协议标题</label>
+                    <input type="text" class="form-input" id="protocol-title" placeholder="用户协议与隐私政策">
+                </div>
+            </div>
+            <div class="form-section">
+                <h3>协议章节</h3>
+                <div id="protocol-sections" class="protocol-sections">
+                    <!-- 动态生成 -->
+                </div>
+                <button class="add-section-btn" onclick="addProtocolSection()">+ 添加新章节</button>
+            </div>
+            <div class="form-section">
+                <h3>按钮文字</h3>
+                <div class="form-group">
+                    <label class="form-label">拒绝按钮</label>
+                    <input type="text" class="form-input" id="protocol-btn-reject" placeholder="不同意">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">同意按钮</label>
+                    <input type="text" class="form-input" id="protocol-btn-accept" placeholder="同意并继续">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 首页内容 -->
+        <div id="panel-home" class="config-panel">
+            <div class="panel-header">
+                <h2>首页内容配置</h2>
+                <p>修改首页标题、按钮文字等</p>
+            </div>
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label">页面标题</label>
+                    <input type="text" class="form-input" id="home-title" placeholder="智能验真">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">扫码按钮图标</label>
+                    <input type="text" class="form-input" id="home-scan-icon" placeholder="📷">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">扫码按钮文字</label>
+                    <input type="text" class="form-input" id="home-scan-text" placeholder="点击扫描二维码">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分隔文字</label>
+                    <input type="text" class="form-input" id="home-divider" placeholder="或手动输入">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">输入框提示</label>
+                    <input type="text" class="form-input" id="home-input-placeholder" placeholder="输入溯源码...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">验证按钮</label>
+                    <input type="text" class="form-input" id="home-verify-btn" placeholder="验证">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 结果页面 -->
+        <div id="panel-results" class="config-panel">
+            <div class="panel-header">
+                <h2>结果页面配置</h2>
+                <p>修改验真结果的提示文字</p>
+            </div>
+            <div class="form-section">
+                <h3>✓ 正品结果</h3>
+                <div class="form-group">
+                    <label class="form-label">图标</label>
+                    <input type="text" class="form-input" id="result-genuine-icon" placeholder="✓">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">标题</label>
+                    <input type="text" class="form-input" id="result-genuine-title" placeholder="验真成功">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">消息内容</label>
+                    <input type="text" class="form-input" id="result-genuine-message" placeholder="该商品为正品">
+                </div>
+            </div>
+            <div class="form-section">
+                <h3>✕ 假冒结果</h3>
+                <div class="form-group">
+                    <label class="form-label">图标</label>
+                    <input type="text" class="form-input" id="result-fake-icon" placeholder="✕">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">标题</label>
+                    <input type="text" class="form-input" id="result-fake-title" placeholder="验证失败">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">消息内容</label>
+                    <input type="text" class="form-input" id="result-fake-message" placeholder="该商品可能为假冒产品">
+                </div>
+            </div>
+            <div class="form-section">
+                <h3>! 风险提示</h3>
+                <div class="form-group">
+                    <label class="form-label">图标</label>
+                    <input type="text" class="form-input" id="result-suspicious-icon" placeholder="!">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">标题</label>
+                    <input type="text" class="form-input" id="result-suspicious-title" placeholder="风险提示">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">消息内容</label>
+                    <input type="text" class="form-input" id="result-suspicious-message" placeholder="该二维码存在异常">
+                </div>
+            </div>
+            <div class="form-section">
+                <h3>详情标签</h3>
+                <div class="form-group">
+                    <label class="form-label">验证时间</label>
+                    <input type="text" class="form-input" id="result-detail-time" placeholder="验证时间">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">域名信息</label>
+                    <input type="text" class="form-input" id="result-detail-domain" placeholder="域名信息">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">码长度</label>
+                    <input type="text" class="form-input" id="result-detail-length" placeholder="码长度">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">匹配规则</label>
+                    <input type="text" class="form-input" id="result-detail-rule" placeholder="匹配规则">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">再次验证按钮</label>
+                    <input type="text" class="form-input" id="result-detail-again" placeholder="再次验证">
+                </div>
+            </div>
+        </div>
+        
+        <!-- 提示消息 -->
+        <div id="panel-messages" class="config-panel">
+            <div class="panel-header">
+                <h2>提示消息配置</h2>
+                <p>修改各种场景的提示文字</p>
+            </div>
+            <div class="form-section">
+                <div class="form-group">
+                    <label class="form-label">需要同意协议</label>
+                    <input type="text" class="form-input" id="msg-protocol" placeholder="需要同意协议才能使用服务">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">请输入溯源码</label>
+                    <input type="text" class="form-input" id="msg-input" placeholder="请输入溯源码">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">网络错误</label>
+                    <input type="text" class="form-input" id="msg-network" placeholder="验证失败，请检查网络">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">扫码失败</label>
+                    <input type="text" class="form-input" id="msg-scan" placeholder="扫码失败，请手动输入">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 预览面板 -->
+    <div id="previewPanel" class="preview-panel">
+        <div class="preview-header">
+            <h3>实时预览</h3>
+            <button class="icon-btn" onclick="togglePreview()">✕</button>
+        </div>
+        <div class="preview-content">
+            <iframe id="previewFrame" class="preview-frame" src="/h5/index.html"></iframe>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast"></div>
+    
+    <script>
+        let configData = {};
+        let protocolSections = [];
+        
+        // 加载配置
+        async function loadConfig() {
+            try {
+                const response = await fetch('/config/content.json');
+                configData = await response.json();
+                protocolSections = configData.protocol.sections || [];
+                fillForm();
+            } catch (error) {
+                showToast('加载配置失败', 'error');
+            }
+        }
+        
+        // 填充表单
+        function fillForm() {
+            // 应用信息
+            document.getElementById('app-name').value = configData.app?.name || '';
+            document.getElementById('app-slogan').value = configData.app?.slogan || '';
+            document.getElementById('app-footer-brand').value = configData.app?.footer?.brand || '';
+            document.getElementById('app-footer-tagline').value = configData.app?.footer?.tagline || '';
+            
+            // 协议
+            document.getElementById('protocol-title').value = configData.protocol?.title || '';
+            document.getElementById('protocol-btn-reject').value = configData.protocol?.buttons?.reject || '';
+            document.getElementById('protocol-btn-accept').value = configData.protocol?.buttons?.accept || '';
+            renderProtocolSections();
+            
+            // 首页
+            document.getElementById('home-title').value = configData.home?.title || '';
+            document.getElementById('home-scan-icon').value = configData.home?.scanButton?.icon || '';
+            document.getElementById('home-scan-text').value = configData.home?.scanButton?.text || '';
+            document.getElementById('home-divider').value = configData.home?.divider || '';
+            document.getElementById('home-input-placeholder').value = configData.home?.input?.placeholder || '';
+            document.getElementById('home-verify-btn').value = configData.home?.input?.verifyButton || '';
+            
+            // 结果
+            document.getElementById('result-genuine-icon').value = configData.results?.genuine?.icon || '';
+            document.getElementById('result-genuine-title').value = configData.results?.genuine?.title || '';
+            document.getElementById('result-genuine-message').value = configData.results?.genuine?.message || '';
+            document.getElementById('result-fake-icon').value = configData.results?.fake?.icon || '';
+            document.getElementById('result-fake-title').value = configData.results?.fake?.title || '';
+            document.getElementById('result-fake-message').value = configData.results?.fake?.message || '';
+            document.getElementById('result-suspicious-icon').value = configData.results?.suspicious?.icon || '';
+            document.getElementById('result-suspicious-title').value = configData.results?.suspicious?.title || '';
+            document.getElementById('result-suspicious-message').value = configData.results?.suspicious?.message || '';
+            document.getElementById('result-detail-time').value = configData.results?.details?.scanTime || '';
+            document.getElementById('result-detail-domain').value = configData.results?.details?.domain || '';
+            document.getElementById('result-detail-length').value = configData.results?.details?.codeLength || '';
+            document.getElementById('result-detail-rule').value = configData.results?.details?.ruleName || '';
+            document.getElementById('result-detail-again').value = configData.results?.details?.scanAgain || '';
+            
+            // 消息
+            document.getElementById('msg-protocol').value = configData.messages?.protocolRequired || '';
+            document.getElementById('msg-input').value = configData.messages?.inputRequired || '';
+            document.getElementById('msg-network').value = configData.messages?.networkError || '';
+            document.getElementById('msg-scan').value = configData.messages?.scanError || '';
+        }
+        
+        // 渲染协议章节
+        function renderProtocolSections() {
+            const container = document.getElementById('protocol-sections');
+            container.innerHTML = protocolSections.map((section, index) => `
+                <div class="protocol-item" data-index="${index}">
+                    <div class="protocol-item-header">
+                        <span class="protocol-number">${index + 1}</span>
+                        <div class="protocol-actions">
+                            <button class="icon-btn add" onclick="addProtocolSection(${index + 1})">+</button>
+                            <button class="icon-btn delete" onclick="deleteProtocolSection(${index})">🗑</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" class="form-input protocol-title" placeholder="章节标题" value="${section.title || ''}">
+                    </div>
+                    <div class="form-group">
+                        <textarea class="form-textarea protocol-content" placeholder="章节内容">${section.content || ''}</textarea>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 添加协议章节
+        function addProtocolSection(afterIndex = null) {
+            const newSection = { id: 'section_' + Date.now(), title: '', content: '' };
+            if (afterIndex !== null) {
+                protocolSections.splice(afterIndex, 0, newSection);
+            } else {
+                protocolSections.push(newSection);
+            }
+            renderProtocolSections();
+        }
+        
+        // 删除协议章节
+        function deleteProtocolSection(index) {
+            if (protocolSections.length <= 1) {
+                showToast('至少需要保留一个章节', 'error');
+                return;
+            }
+            protocolSections.splice(index, 1);
+            renderProtocolSections();
+        }
+        
+        // 切换标签
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.config-panel').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('panel-' + tab).classList.add('active');
+        }
+        
+        // 收集表单数据
+        function collectFormData() {
+            // 更新协议章节
+            document.querySelectorAll('.protocol-item').forEach((item, index) => {
+                if (protocolSections[index]) {
+                    protocolSections[index].title = item.querySelector('.protocol-title').value;
+                    protocolSections[index].content = item.querySelector('.protocol-content').value;
+                }
+            });
+            
+            return {
+                app: {
+                    name: document.getElementById('app-name').value,
+                    slogan: document.getElementById('app-slogan').value,
+                    footer: {
+                        brand: document.getElementById('app-footer-brand').value,
+                        tagline: document.getElementById('app-footer-tagline').value
+                    }
+                },
+                protocol: {
+                    title: document.getElementById('protocol-title').value,
+                    sections: protocolSections,
+                    buttons: {
+                        reject: document.getElementById('protocol-btn-reject').value,
+                        accept: document.getElementById('protocol-btn-accept').value
+                    }
+                },
+                home: {
+                    title: document.getElementById('home-title').value,
+                    scanButton: {
+                        icon: document.getElementById('home-scan-icon').value,
+                        text: document.getElementById('home-scan-text').value
+                    },
+                    divider: document.getElementById('home-divider').value,
+                    input: {
+                        placeholder: document.getElementById('home-input-placeholder').value,
+                        verifyButton: document.getElementById('home-verify-btn').value
+                    }
+                },
+                loading: {
+                    text: configData.loading?.text || '正在验证中...'
+                },
+                results: {
+                    genuine: {
+                        icon: document.getElementById('result-genuine-icon').value,
+                        title: document.getElementById('result-genuine-title').value,
+                        message: document.getElementById('result-genuine-message').value
+                    },
+                    fake: {
+                        icon: document.getElementById('result-fake-icon').value,
+                        title: document.getElementById('result-fake-title').value,
+                        message: document.getElementById('result-fake-message').value
+                    },
+                    suspicious: {
+                        icon: document.getElementById('result-suspicious-icon').value,
+                        title: document.getElementById('result-suspicious-title').value,
+                        message: document.getElementById('result-suspicious-message').value
+                    },
+                    details: {
+                        scanTime: document.getElementById('result-detail-time').value,
+                        domain: document.getElementById('result-detail-domain').value,
+                        codeLength: document.getElementById('result-detail-length').value,
+                        ruleName: document.getElementById('result-detail-rule').value,
+                        scanAgain: document.getElementById('result-detail-again').value
+                    }
+                },
+                messages: {
+                    protocolRequired: document.getElementById('msg-protocol').value,
+                    inputRequired: document.getElementById('msg-input').value,
+                    networkError: document.getElementById('msg-network').value,
+                    scanError: document.getElementById('msg-scan').value
+                }
+            };
+        }
+        
+        // 保存配置
+        async function saveConfig() {
+            const data = collectFormData();
+            
+            try {
+                // 在实际部署中，这里会调用API保存到服务器
+                // 本地测试时，我们下载JSON文件
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'content.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showToast('配置已保存，请替换 config/content.json 文件', 'success');
+                
+                // 刷新预览
+                document.getElementById('previewFrame').src = '/h5/index.html?t=' + Date.now();
+            } catch (error) {
+                showToast('保存失败', 'error');
+            }
+        }
+        
+        // 切换预览
+        function togglePreview() {
+            document.getElementById('previewPanel').classList.toggle('open');
+        }
+        
+        // 显示提示
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        // 初始化
+        loadConfig();
+    </script>
+</body>
+</html>

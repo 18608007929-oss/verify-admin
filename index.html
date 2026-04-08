@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一物一码验真系统 - 后台管理</title>
+    <link rel="stylesheet" href="lib/element-plus.css">
+    <script src="lib/vue.global.js"></script>
+    <script src="lib/element-plus.js"></script>
+    <script src="lib/icons.js"></script>
+    <script src="lib/echarts.js"></script>
+    <script src="lib/xlsx.js"></script>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-light: #818CF8;
+            --primary-dark: #3730A3;
+            --primary-bg: #EEF2FF;
+            --sidebar-bg: #1E1B4B;
+            --sidebar-hover: #312E81;
+            --sidebar-active: #4338CA;
+            --success: #10B981;
+            --success-light: #D1FAE5;
+            --danger: #EF4444;
+            --danger-light: #FEE2E2;
+            --warning: #F59E0B;
+            --warning-light: #FEF3C7;
+            --info: #6366F1;
+            --info-light: #E0E7FF;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --text-muted: #94A3B8;
+            --bg-page: #F1F5F9;
+            --bg-card: #FFFFFF;
+            --border: #E2E8F0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; background: var(--bg-page); color: var(--text-primary); }
+
+        /* ===== 登录页 ===== */
+        .login-container {
+            height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #1E1B4B 0%, #312E81 40%, #4338CA 100%);
+            position: relative; overflow: hidden;
+        }
+        .login-container::before {
+            content: ''; position: absolute; top: -50%; right: -30%; width: 80%; height: 150%;
+            background: radial-gradient(ellipse, rgba(99,102,241,0.3) 0%, transparent 70%);
+        }
+        .login-container::after {
+            content: ''; position: absolute; bottom: -30%; left: -20%; width: 60%; height: 100%;
+            background: radial-gradient(ellipse, rgba(139,92,246,0.2) 0%, transparent 70%);
+        }
+        .login-box {
+            width: 420px; padding: 48px 40px; background: rgba(255,255,255,0.97); border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1);
+            position: relative; z-index: 1; backdrop-filter: blur(20px);
+        }
+        .login-title {
+            text-align: center; font-size: 26px; font-weight: 700; color: var(--text-primary);
+            margin-bottom: 8px; letter-spacing: -0.5px;
+        }
+        .login-subtitle {
+            text-align: center; font-size: 14px; color: var(--text-muted); margin-bottom: 32px;
+        }
+
+        /* ===== 主布局 ===== */
+        .layout-container { height: 100vh; }
+        .el-aside {
+            background: var(--sidebar-bg);
+            background-image: linear-gradient(180deg, #1E1B4B 0%, #1a1640 100%);
+            color: #fff;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+        }
+        .el-menu { border-right: none !important; background: transparent !important; }
+        .el-menu-item, .el-sub-menu__title { color: rgba(255,255,255,0.6) !important; border-radius: 8px !important; margin: 2px 8px !important; transition: all 0.2s; }
+        .el-menu-item:hover, .el-sub-menu__title:hover { background: var(--sidebar-hover) !important; color: #fff !important; }
+        .el-menu-item.is-active { background: var(--sidebar-active) !important; color: #fff !important; font-weight: 600; box-shadow: 0 2px 8px rgba(79,70,229,0.4); }
+        .el-header {
+            background: var(--bg-card);
+            box-shadow: var(--shadow-sm);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            height: 56px !important;
+        }
+        .header-title { font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+        .main-content { padding: 20px; background: var(--bg-page); }
+
+        /* ===== Dashboard 统计卡片（紧凑型） ===== */
+        .dash-stat-card {
+            background: var(--bg-card); border-radius: var(--radius); padding: 18px 20px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 14px;
+            transition: all 0.25s ease; cursor: default;
+        }
+        .dash-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: transparent;
+        }
+        .dash-stat-card .stat-icon {
+            width: 44px; height: 44px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #fff; flex-shrink: 0;
+        }
+        .dash-stat-card .stat-number {
+            font-size: 26px; font-weight: 800; line-height: 1.1;
+        }
+        .dash-stat-card .stat-label {
+            font-size: 12px; color: var(--text-muted); margin-top: 2px;
+        }
+        .dash-stat-card.blue .stat-icon { background: linear-gradient(135deg, #6366F1, #4F46E5); }
+        .dash-stat-card.blue .stat-number { color: var(--primary); }
+        .dash-stat-card.green .stat-icon { background: linear-gradient(135deg, #34D399, #10B981); }
+        .dash-stat-card.green .stat-number { color: var(--success); }
+        .dash-stat-card.red .stat-icon { background: linear-gradient(135deg, #F87171, #EF4444); }
+        .dash-stat-card.red .stat-number { color: var(--danger); }
+        .dash-stat-card.orange .stat-icon { background: linear-gradient(135deg, #FBBF24, #F59E0B); }
+        .dash-stat-card.orange .stat-number { color: var(--warning); }
+        .dash-stat-card.gray .stat-icon { background: linear-gradient(135deg, #94A3B8, #64748B); }
+        .dash-stat-card.gray .stat-number { color: var(--text-secondary); }
+        .dash-stat-card.gray-green .stat-icon { background: linear-gradient(135deg, #6EE7B7, #34D399); }
+        .dash-stat-card.gray-green .stat-number { color: var(--success); }
+        .dash-stat-card.gray-blue .stat-icon { background: linear-gradient(135deg, #A5B4FC, #818CF8); }
+        .dash-stat-card.gray-blue .stat-number { color: var(--primary); }
+        .dash-stat-card.gray-orange .stat-icon { background: linear-gradient(135deg, #FCD34D, #FBBF24); }
+        .dash-stat-card.gray-orange .stat-number { color: var(--warning); }
+
+        /* 累计统计紧凑样式 */
+        .cum-stat-card {
+            background: var(--bg-card); border-radius: var(--radius-sm); padding: 12px 16px;
+            border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+        }
+        .cum-stat-card .cum-icon {
+            width: 32px; height: 32px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; color: #fff; flex-shrink: 0;
+        }
+        .cum-stat-card .cum-num { font-size: 20px; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+        .cum-stat-card .cum-label { font-size: 11px; color: var(--text-muted); }
+
+        /* ===== Dashboard 区域标题 ===== */
+        .dash-section-title {
+            font-size: 15px; font-weight: 700; color: var(--text-primary);
+            margin-bottom: 14px; padding-left: 12px;
+            border-left: 3px solid var(--primary);
+            letter-spacing: -0.2px;
+        }
+
+        /* ===== 图表容器 ===== */
+        .chart-container {
+            background: var(--bg-card); border-radius: var(--radius); padding: 20px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+        }
+        .chart-title {
+            font-size: 15px; font-weight: 700; color: var(--text-primary);
+            margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+        }
+        .chart-title .dot {
+            width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.2);
+        }
+
+        /* ===== 时间筛选 ===== */
+        .dash-time-bar {
+            background: var(--bg-card); border-radius: var(--radius); padding: 14px 20px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+            margin-bottom: 16px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap; row-gap: 10px;
+        }
+        .dash-time-bar .bar-label {
+            font-size: 13px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+        }
+        .dash-time-bar .el-date-editor.el-input {
+            --el-date-editor-width: 200px;
+        }
+        .dash-time-bar .el-radio-group {
+            display: flex; flex-wrap: wrap; gap: 4px;
+        }
+        .dash-time-bar .el-radio-button__inner {
+            border-radius: 4px !important;
+        }
+        .dash-time-bar .custom-range-row {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            background: var(--bg-page); border-radius: 6px; padding: 4px 10px;
+            border: 1px solid var(--border);
+        }
+
+        /* ===== 省份排行 ===== */
+        .dash-rank-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .dash-rank-table th {
+            background: var(--bg-page); color: var(--text-secondary); font-weight: 600;
+            padding: 11px 10px; text-align: center; border-bottom: 2px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .dash-rank-table td {
+            padding: 10px; text-align: center; border-bottom: 1px solid var(--border); color: var(--text-secondary);
+        }
+        .dash-rank-table tbody tr { transition: background 0.15s; }
+        .dash-rank-table tbody tr:hover { background: var(--primary-bg); }
+        .dash-rank-table tbody tr.row-highlight { background: var(--primary-bg) !important; }
+        .dash-rank-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff;
+        }
+        .dash-rank-badge.gold { background: linear-gradient(135deg, #F59E0B, #D97706); box-shadow: 0 2px 6px rgba(245,158,11,0.4); }
+        .dash-rank-badge.silver { background: linear-gradient(135deg, #94A3B8, #64748B); box-shadow: 0 2px 6px rgba(100,116,139,0.3); }
+        .dash-rank-badge.bronze { background: linear-gradient(135deg, #CD7F32, #A0522D); box-shadow: 0 2px 6px rgba(160,82,45,0.3); }
+
+        /* ===== 表格容器 ===== */
+        .table-container {
+            background: var(--bg-card); border-radius: var(--radius); padding: 20px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+        }
+        .pagination-container { margin-top: 20px; display: flex; justify-content: flex-end; }
+
+        /* 原生表格 */
+        .data-table { width: 100%; border-collapse: collapse; background: var(--bg-card); font-size: 13px; }
+        .data-table th {
+            background: var(--bg-page); color: var(--text-secondary); font-weight: 600;
+            padding: 11px 8px; text-align: center; border: 1px solid var(--border); white-space: nowrap; font-size: 12px;
+        }
+        .data-table td { padding: 10px 8px; text-align: center; border: 1px solid var(--border); color: var(--text-secondary); }
+        .data-table tbody tr:hover { background: var(--primary-bg); }
+
+        /* 标签 */
+        .tag-real { background: var(--success-light); color: #059669; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag-fake { background: var(--danger-light); color: #DC2626; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag-enabled { background: var(--success-light); color: #059669; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag-disabled { background: #F1F5F9; color: #64748B; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag-super { background: var(--warning-light); color: #D97706; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .tag-normal { background: #F1F5F9; color: #64748B; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+        /* 操作按钮 */
+        .btn-edit {
+            background: var(--primary); color: #fff; border: none; padding: 5px 14px;
+            border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; margin-right: 5px;
+            transition: all 0.2s;
+        }
+        .btn-edit:hover { background: var(--primary-dark); box-shadow: 0 2px 8px rgba(79,70,229,0.3); }
+        .btn-delete {
+            background: var(--danger); color: #fff; border: none; padding: 5px 14px;
+            border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-delete:hover { background: #DC2626; box-shadow: 0 2px 8px rgba(239,68,68,0.3); }
+
+        /* 搜索项 */
+        .search-item { display: flex; flex-direction: column; gap: 5px; }
+        .search-item label { font-size: 12px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+
+        /* 空数据 */
+        .empty-text { text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 14px; }
+
+        /* Element Plus 覆盖 */
+        .el-button--primary { --el-button-bg-color: var(--primary); --el-button-border-color: var(--primary); --el-button-hover-bg-color: var(--primary-light); --el-button-hover-border-color: var(--primary-light); }
+        .el-radio-button__original-radio:checked + .el-radio-button__inner { background-color: var(--primary) !important; border-color: var(--primary) !important; box-shadow: -1px 0 0 0 var(--primary) !important; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- ========== 登录页面 ========== -->
+        <div v-if="!isLoggedIn" class="login-container">
+            <div class="login-box">
+                <div class="login-title">一物一码验真系统</div>
+                <div class="login-subtitle">后台管理平台</div>
+                <el-form :model="loginForm" :rules="loginRules" ref="loginFormRef">
+                    <el-form-item prop="username">
+                        <el-input v-model="loginForm.username" placeholder="请输入用户名"
+                            :prefix-icon="User" size="large" @keyup.enter="handleLogin" />
+                    </el-form-item>
+                    <el-form-item prop="password">
+                        <el-input v-model="loginForm.password" type="password" placeholder="请输入密码"
+                            :prefix-icon="Lock" size="large" @keyup.enter="handleLogin" />
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" size="large" style="width:100%;"
+                            :loading="loginLoading" @click="handleLogin">登录</el-button>
+                    </el-form-item>
+                </el-form>
+            </div>
+        </div>
+
+        <!-- ========== 主界面 ========== -->
+        <el-container v-else class="layout-container">
+            <!-- 侧边栏 -->
+            <el-aside width="220px">
+                <div style="padding:20px 20px 16px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.08);">
+                    <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
+                        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(99,102,241,0.4);">
+                            <el-icon :size="20" style="color:#fff;"><DataLine /></el-icon>
+                        </div>
+                        <div style="text-align:left;">
+                            <div style="color:#fff;font-size:15px;font-weight:700;letter-spacing:-0.3px;">验真系统</div>
+                            <div style="color:rgba(255,255,255,0.4);font-size:11px;">Admin Panel</div>
+                        </div>
+                    </div>
+                </div>
+                <el-menu :default-active="activeMenu" @select="handleMenuSelect" style="margin-top:8px;">
+                    <el-menu-item index="dashboard">
+                        <el-icon><DataLine /></el-icon>
+                        <span>数据概览</span>
+                    </el-menu-item>
+                    <el-menu-item index="accounts">
+                        <el-icon><User /></el-icon>
+                        <span>账号管理</span>
+                    </el-menu-item>
+                    <el-menu-item index="rules">
+                        <el-icon><Collection /></el-icon>
+                        <span>匹配规则</span>
+                    </el-menu-item>
+                    <el-menu-item index="records">
+                        <el-icon><List /></el-icon>
+                        <span>扫码记录</span>
+                    </el-menu-item>
+                    <el-menu-item index="config">
+                        <el-icon><Setting /></el-icon>
+                        <span>内容配置</span>
+                    </el-menu-item>
+                    <el-menu-item index="import">
+                        <el-icon><Upload /></el-icon>
+                        <span>数据导入</span>
+                    </el-menu-item>
+                </el-menu>
+            </el-aside>
+
+            <el-container>
+                <!-- 顶部栏 -->
+                <el-header>
+                    <span class="header-title">{{ pageTitle }}</span>
+                    <el-dropdown @command="handleCommand">
+                        <span style="cursor:pointer;color:#606266;">
+                            {{ userInfo.realName || userInfo.username || '管理员' }}
+                            <el-icon><ArrowDown /></el-icon>
+                        </span>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
+                </el-header>
+
+                <el-main class="main-content">
+
+                    <!-- ===== 数据概览（增强版） ===== -->
+                    <div v-if="activeMenu === 'dashboard'">
+
+                        <!-- 时间筛选工具栏 -->
+                        <div class="dash-time-bar">
+                            <span class="bar-label">时间范围：</span>
+                            <el-radio-group v-model="dashTimeRange.preset" size="default" @change="onDashPresetChange">
+                                <el-radio-button label="all">全部</el-radio-button>
+                                <el-radio-button label="today">今天</el-radio-button>
+                                <el-radio-button label="week">近7天</el-radio-button>
+                                <el-radio-button label="month">近30天</el-radio-button>
+                                <el-radio-button label="custom">自定义</el-radio-button>
+                            </el-radio-group>
+                            <template v-if="dashTimeRange.preset === 'custom'">
+                                <div class="custom-range-row">
+                                    <el-date-picker v-model="dashTimeRange.customStart" type="datetime"
+                                        placeholder="开始时间"
+                                        value-format="YYYY-MM-DD HH:mm:ss" size="default" style="width:190px;" />
+                                    <span style="color:var(--text-muted);font-size:12px;">至</span>
+                                    <el-date-picker v-model="dashTimeRange.customEnd" type="datetime"
+                                        placeholder="结束时间"
+                                        value-format="YYYY-MM-DD HH:mm:ss" size="default" style="width:190px;" />
+                                </div>
+                            </template>
+                            <el-button type="primary" @click="queryDashPeriodData" :loading="periodStats.loading">
+                                <el-icon><Search /></el-icon> 查询
+                            </el-button>
+                        </div>
+
+                        <!-- 时段统计卡片（紧凑一行） -->
+                        <div class="dash-section-title">{{ dashPeriodLabel }}</div>
+                        <el-row :gutter="14" style="margin-bottom:14px;">
+                            <el-col :span="6">
+                                <div class="dash-stat-card blue">
+                                    <div class="stat-icon"><el-icon :size="22"><DataLine /></el-icon></div>
+                                    <div>
+                                        <div class="stat-number">{{ periodStats.total }}</div>
+                                        <div class="stat-label">总扫码量</div>
+                                    </div>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="dash-stat-card green">
+                                    <div class="stat-icon"><el-icon :size="22"><CircleCheck /></el-icon></div>
+                                    <div>
+                                        <div class="stat-number">{{ periodStats.real_count }}</div>
+                                        <div class="stat-label">真品数量</div>
+                                    </div>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="dash-stat-card red">
+                                    <div class="stat-icon"><el-icon :size="22"><CircleClose /></el-icon></div>
+                                    <div>
+                                        <div class="stat-number">{{ periodStats.fake_count }}</div>
+                                        <div class="stat-label">假冒数量</div>
+                                    </div>
+                                </div>
+                            </el-col>
+                            <el-col :span="6">
+                                <div class="dash-stat-card orange">
+                                    <div class="stat-icon"><el-icon :size="22"><Warning /></el-icon></div>
+                                    <div>
+                                        <div class="stat-number">{{ periodStats.suspicious_count }}</div>
+                                        <div class="stat-label">可疑数量</div>
+                                    </div>
+                                </div>
+                            </el-col>
+                        </el-row>
+
+                        <!-- 累计统计（紧凑一行，受时间筛选控制） -->
+                        <div style="display:flex;gap:12px;margin-bottom:18px;">
+                            <div class="cum-stat-card" style="flex:1;">
+                                <div class="cum-icon" style="background:linear-gradient(135deg,#64748B,#475569);"><el-icon :size="16" style="color:#fff;"><DataLine /></el-icon></div>
+                                <div><div class="cum-num">{{ periodStats.total || 0 }}</div><div class="cum-label">累计扫码</div></div>
+                            </div>
+                            <div class="cum-stat-card" style="flex:1;">
+                                <div class="cum-icon" style="background:linear-gradient(135deg,#34D399,#10B981);"><el-icon :size="16" style="color:#fff;"><CircleCheck /></el-icon></div>
+                                <div><div class="cum-num">{{ periodStats.real_count || 0 }}</div><div class="cum-label">真品数量</div></div>
+                            </div>
+                            <div class="cum-stat-card" style="flex:1;">
+                                <div class="cum-icon" style="background:linear-gradient(135deg,#F87171,#EF4444);"><el-icon :size="16" style="color:#fff;"><CircleClose /></el-icon></div>
+                                <div><div class="cum-num">{{ periodStats.fake_count || 0 }}</div><div class="cum-label">假冒数量</div></div>
+                            </div>
+                            <div class="cum-stat-card" style="flex:1;">
+                                <div class="cum-icon" style="background:linear-gradient(135deg,#FBBF24,#F59E0B);"><el-icon :size="16" style="color:#fff;"><Warning /></el-icon></div>
+                                <div><div class="cum-num">{{ periodStats.suspicious_count || 0 }}</div><div class="cum-label">可疑数量</div></div>
+                            </div>
+                        </div>
+
+                        <!-- 饼状图（单独占一行，中等大小） -->
+                        <el-row :gutter="14" style="margin-bottom:18px;">
+                            <el-col :span="8">
+                                <div class="chart-container" style="height:320px;">
+                                    <div class="chart-title"><span class="dot"></span>验真结果分布</div>
+                                    <div id="pieChart" style="width:100%;height:250px;"></div>
+                                </div>
+                            </el-col>
+                            <el-col :span="16">
+                                <div class="chart-container" style="height:320px;">
+                                    <div class="chart-title"><span class="dot" style="background:var(--success);box-shadow:0 0 0 3px rgba(16,185,129,0.2);"></span>省份扫码排行榜</div>
+                                    <div style="height:268px;overflow-y:auto;" v-loading="periodStats.loading">
+                                        <table class="dash-rank-table" v-if="provinceData.length > 0" id="rankTable">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width:50px;">排名</th>
+                                                    <th>省份</th>
+                                                    <th>扫码次数</th>
+                                                    <th>真品数</th>
+                                                    <th>假冒数</th>
+                                                    <th>假冒率</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr v-for="(item, index) in provinceData" :key="item.province" :class="{ 'row-highlight': highlightedProvince === normalizeProvince(item.province) }">
+                                                    <td>
+                                                        <span v-if="index < 3" :class="['dash-rank-badge', index === 0 ? 'gold' : index === 1 ? 'silver' : 'bronze']">{{ index + 1 }}</span>
+                                                        <span v-else style="color:var(--text-muted);font-weight:500;">{{ index + 1 }}</span>
+                                                    </td>
+                                                    <td style="font-weight:600;color:var(--text-primary);">{{ item.province }}</td>
+                                                    <td style="font-weight:700;color:var(--primary);">{{ item.count }}</td>
+                                                    <td style="color:var(--success);font-weight:500;">{{ item.real_count }}</td>
+                                                    <td style="color:var(--danger);font-weight:500;">{{ item.fake_count }}</td>
+                                                    <td>
+                                                        <span :style="{ color: item.count > 0 && item.fake_count / item.count > 0.3 ? 'var(--danger)' : 'var(--success)', fontWeight: 600 }">
+                                                            {{ item.count > 0 ? (item.fake_count / item.count * 100).toFixed(1) : '0.0' }}%
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                        <div v-else class="empty-text">暂无省份数据</div>
+                                    </div>
+                                </div>
+                            </el-col>
+                        </el-row>
+
+                        <!-- 热力图（单独占一行，大幅放大） -->
+                        <div class="chart-container">
+                            <div class="chart-title"><span class="dot" style="background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,0.2);"></span>全国扫码热力图
+                                <span style="font-size:11px;color:var(--text-muted);font-weight:400;margin-left:8px;">滚轮缩放 · 拖拽移动 · 点击省份查看详情</span>
+                            </div>
+                            <div id="mapChart" style="width:100%;height:520px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 账号管理 ===== -->
+                    <div v-if="activeMenu === 'accounts'" class="table-container">
+                        <div style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+                            <div style="display:flex;gap:10px;align-items:center;">
+                                <el-button type="primary" @click="showAddAccountDialog">添加账号</el-button>
+                                <span style="color:#909399;margin-left:10px;">账号总数：{{ accounts.total }}</span>
+                            </div>
+                        </div>
+                        <div v-loading="accounts.loading">
+                            <table class="data-table" v-if="accounts.list.length > 0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:50px;">序号</th>
+                                        <th>账号</th>
+                                        <th>公司名称</th>
+                                        <th>标题</th>
+                                        <th>公众号链接</th>
+                                        <th>允许域名</th>
+                                        <th style="width:60px;">状态</th>
+                                        <th style="width:60px;">类型</th>
+                                        <th style="width:140px;">创建时间</th>
+                                        <th style="width:120px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(item, index) in accounts.list" :key="item.id">
+                                        <td>{{ index + 1 }}</td>
+                                        <td>{{ item.username }}</td>
+                                        <td>{{ item.company_name || '-' }}</td>
+                                        <td>{{ item.title || '-' }}</td>
+                                        <td>{{ item.gzh_url || '-' }}</td>
+                                        <td>{{ item.allowed_domains || '-' }}</td>
+                                        <td><span :class="item.status === 1 ? 'tag-enabled' : 'tag-disabled'">{{ item.status === 1 ? '启用' : '禁用' }}</span></td>
+                                        <td><span :class="item.is_super === 1 ? 'tag-super' : 'tag-normal'">{{ item.is_super === 1 ? '超级' : '普通' }}</span></td>
+                                        <td>{{ item.create_time }}</td>
+                                        <td>
+                                            <button class="btn-edit" @click="editAccount(item)">修改</button>
+                                            <button v-if="item.is_super !== 1" class="btn-delete" @click="deleteAccount(item)">删除</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-else class="empty-text">暂无账号数据</div>
+                        </div>
+                    </div>
+
+                    <!-- ===== 匹配规则 ===== -->
+                    <div v-if="activeMenu === 'rules'" class="table-container">
+                        <div style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+                            <div style="display:flex;gap:10px;align-items:center;">
+                                <el-button type="primary" @click="showAddRuleDialog(1)">添加规则：真</el-button>
+                                <el-button type="danger" @click="showAddRuleDialog(0)">添加规则：假</el-button>
+                                <span style="color:#909399;margin-left:10px;">规则查询：</span>
+                                <el-input v-model="ruleSearch.keyword" placeholder="请输入名称"
+                                    style="width:200px;" clearable @keyup.enter="loadRules" />
+                                <el-button type="primary" @click="loadRules" style="margin-left:5px;">查询</el-button>
+                            </div>
+                        </div>
+                        <div v-loading="rules.loading">
+                            <table class="data-table" v-if="rules.list.length > 0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:55px;">序号</th>
+                                        <th>规则名称</th>
+                                        <th>域名规则</th>
+                                        <th style="width:55px;">码长</th>
+                                        <th style="width:50px;">真假</th>
+                                        <th style="width:50px;">启用</th>
+                                        <th style="width:140px;">创建时间</th>
+                                        <th style="width:120px;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(item, index) in rules.list" :key="item.id">
+                                        <td>{{ (rules.page - 1) * rules.pageSize + index + 1 }}</td>
+                                        <td>{{ item.name }}</td>
+                                        <td>{{ item.domain_pattern }}</td>
+                                        <td style="color:#409eff;font-weight:500;">{{ item.code_length || '-' }}</td>
+                                        <td><span :class="item.is_real ? 'tag-real' : 'tag-fake'">{{ item.is_real ? '真' : '假' }}</span></td>
+                                        <td><span :class="item.enabled ? 'tag-enabled' : 'tag-disabled'">{{ item.enabled ? '是' : '否' }}</span></td>
+                                        <td>{{ item.create_time }}</td>
+                                        <td>
+                                            <button class="btn-edit" @click="editRule(item)">修改</button>
+                                            <button class="btn-delete" @click="deleteRule(item)">删除</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-else class="empty-text">暂无规则数据</div>
+                        </div>
+                        <div class="pagination-container">
+                            <el-pagination v-model:current-page="rules.page" v-model:page-size="rules.pageSize"
+                                :total="rules.total" :page-sizes="[10,20,50,100]"
+                                layout="total, sizes, prev, pager, next"
+                                @size-change="loadRules" @current-change="loadRules" />
+                        </div>
+                    </div>
+
+                    <!-- ===== 扫码记录 ===== -->
+                    <div v-if="activeMenu === 'records'" class="table-container">
+                        <!-- 搜索区 -->
+                        <div style="margin-bottom:20px;padding:20px;background:#f5f7fa;border-radius:8px;">
+                            <el-row :gutter="15">
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>开始时间：</label>
+                                        <el-date-picker v-model="recordSearch.startTime" type="datetime"
+                                            placeholder="选择开始日期" style="width:100%;" value-format="YYYY-MM-DD HH:mm:ss" />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>结束时间：</label>
+                                        <el-date-picker v-model="recordSearch.endTime" type="datetime"
+                                            placeholder="选择结束日期" style="width:100%;" value-format="YYYY-MM-DD HH:mm:ss" />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>手机号：</label>
+                                        <el-input v-model="recordSearch.phone" placeholder="请输入手机号" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>鉴定结果：</label>
+                                        <el-select v-model="recordSearch.verifyResult" placeholder="请选择" clearable style="width:100%;">
+                                            <el-option label="真" :value="1" />
+                                            <el-option label="假" :value="2" />
+                                        </el-select>
+                                    </div>
+                                </el-col>
+                            </el-row>
+                            <el-row :gutter="15" style="margin-top:15px;">
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>溯源码：</label>
+                                        <el-input v-model="recordSearch.extractedCode" placeholder="请输入溯源码" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>防伪码：</label>
+                                        <el-input v-model="recordSearch.securityCode" placeholder="请输入防伪码" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>省份：</label>
+                                        <el-input v-model="recordSearch.province" placeholder="请输入省份" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>城市：</label>
+                                        <el-input v-model="recordSearch.city" placeholder="请输入城市" clearable />
+                                    </div>
+                                </el-col>
+                            </el-row>
+                            <el-row :gutter="15" style="margin-top:15px;">
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>IP：</label>
+                                        <el-input v-model="recordSearch.ip" placeholder="请输入IP地址" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>昵称匹配：</label>
+                                        <el-input v-model="recordSearch.nickname" placeholder="请输入昵称" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6">
+                                    <div class="search-item">
+                                        <label>名字：</label>
+                                        <el-input v-model="recordSearch.name" placeholder="请输入名字" clearable />
+                                    </div>
+                                </el-col>
+                                <el-col :span="6" style="display:flex;align-items:flex-end;gap:10px;">
+                                    <el-button type="primary" @click="loadRecords">查询</el-button>
+                                    <el-button @click="resetRecordSearch">重置</el-button>
+                                </el-col>
+                            </el-row>
+                        </div>
+                        <!-- 下载 -->
+                        <div style="margin-bottom:15px;display:flex;gap:10px;">
+                            <el-button type="success" @click="downloadRecords('current')">下载当页</el-button>
+                            <el-button type="warning" @click="downloadRecords('all')">下载全部扫码数据</el-button>
+                        </div>
+                        <!-- 表格 -->
+                        <div v-loading="records.loading">
+                            <table class="data-table" v-if="records.list.length > 0">
+                                <thead>
+                                    <tr>
+                                        <th style="width:55px;">序号</th>
+                                        <th>手机号</th>
+                                        <th>昵称</th>
+                                        <th>溯源码</th>
+                                        <th>防伪码</th>
+                                        <th>省份</th>
+                                        <th>城市</th>
+                                        <th style="width:55px;">结果</th>
+                                        <th>IP</th>
+                                        <th>二维码链接</th>
+                                        <th>扫码时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(item, index) in records.list" :key="item.id">
+                                        <td>{{ (records.page - 1) * records.pageSize + index + 1 }}</td>
+                                        <td>{{ item.phone }}</td>
+                                        <td>{{ item.nickname }}</td>
+                                        <td>{{ item.extracted_code }}</td>
+                                        <td>{{ item.security_code }}</td>
+                                        <td>{{ item.province }}</td>
+                                        <td>{{ item.city }}</td>
+                                        <td><span :class="item.verify_result === 1 ? 'tag-real' : 'tag-fake'">{{ item.verify_result === 1 ? '真' : '假' }}</span></td>
+                                        <td>{{ item.ip }}</td>
+                                        <td>{{ item.qr_content }}</td>
+                                        <td>{{ item.scan_time }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-else class="empty-text">暂无扫码记录</div>
+                        </div>
+                        <div class="pagination-container">
+                            <el-pagination v-model:current-page="records.page" v-model:page-size="records.pageSize"
+                                :total="records.total" :page-sizes="[10,20,50,100]"
+                                layout="total, sizes, prev, pager, next, jumper"
+                                @size-change="loadRecords" @current-change="loadRecords" />
+                        </div>
+                    </div>
+
+                    <!-- ===== 内容配置 ===== -->
+                    <div v-if="activeMenu === 'config'">
+                        <el-tabs v-model="configActiveTab" type="border-card">
+                            <el-tab-pane label="应用信息" name="app">
+                                <el-form :model="configForm.app" label-width="120px" style="max-width:600px;">
+                                    <el-form-item label="应用名称">
+                                        <el-input v-model="configForm.app.name" />
+                                    </el-form-item>
+                                    <el-form-item label="宣传标语">
+                                        <el-input v-model="configForm.app.slogan" />
+                                    </el-form-item>
+                                    <el-form-item label="页脚品牌">
+                                        <el-input v-model="configForm.app.footer.brand" />
+                                    </el-form-item>
+                                    <el-form-item label="页脚副标题">
+                                        <el-input v-model="configForm.app.footer.tagline" />
+                                    </el-form-item>
+                                </el-form>
+                            </el-tab-pane>
+
+                            <el-tab-pane label="用户协议" name="protocol">
+                                <el-form :model="configForm.protocol" label-width="100px">
+                                    <el-form-item label="协议标题">
+                                        <el-input v-model="configForm.protocol.title" style="max-width:500px;" />
+                                    </el-form-item>
+                                    <el-divider>协议章节</el-divider>
+                                    <div v-for="(section, index) in configForm.protocol.sections" :key="index"
+                                        style="margin-bottom:20px;padding:20px;background:#f5f7fa;border-radius:8px;">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                                            <span style="font-weight:bold;">第 {{ index + 1 }} 节</span>
+                                            <el-button type="danger" size="small" @click="removeProtocolSection(index)">删除</el-button>
+                                        </div>
+                                        <el-form-item label="章节标题">
+                                            <el-input v-model="section.title" placeholder="如：1. 服务说明" />
+                                        </el-form-item>
+                                        <el-form-item label="章节内容">
+                                            <el-input v-model="section.content" type="textarea" :rows="4" placeholder="请输入章节内容..." />
+                                        </el-form-item>
+                                    </div>
+                                    <el-button type="primary" @click="addProtocolSection" style="margin-bottom:20px;">+ 添加章节</el-button>
+                                    <el-divider>按钮文字</el-divider>
+                                    <el-form-item label="拒绝按钮">
+                                        <el-input v-model="configForm.protocol.buttons.reject" style="max-width:200px;" />
+                                    </el-form-item>
+                                    <el-form-item label="同意按钮">
+                                        <el-input v-model="configForm.protocol.buttons.accept" style="max-width:200px;" />
+                                    </el-form-item>
+                                </el-form>
+                            </el-tab-pane>
+
+                            <el-tab-pane label="首页内容" name="home">
+                                <el-form :model="configForm.home" label-width="120px" style="max-width:600px;">
+                                    <el-form-item label="页面标题">
+                                        <el-input v-model="configForm.home.title" />
+                                    </el-form-item>
+                                    <el-form-item label="扫码按钮图标">
+                                        <el-input v-model="configForm.home.scanButton.icon" />
+                                    </el-form-item>
+                                    <el-form-item label="扫码按钮文字">
+                                        <el-input v-model="configForm.home.scanButton.text" />
+                                    </el-form-item>
+                                    <el-form-item label="分隔文字">
+                                        <el-input v-model="configForm.home.divider" />
+                                    </el-form-item>
+                                    <el-form-item label="输入框提示">
+                                        <el-input v-model="configForm.home.input.placeholder" />
+                                    </el-form-item>
+                                    <el-form-item label="验证按钮">
+                                        <el-input v-model="configForm.home.input.verifyButton" />
+                                    </el-form-item>
+                                </el-form>
+                            </el-tab-pane>
+
+                            <el-tab-pane label="结果页面" name="results">
+                                <el-row :gutter="20">
+                                    <el-col :span="8">
+                                        <el-card>
+                                            <template #header><span style="color:#67c23a;">正品结果</span></template>
+                                            <el-form :model="configForm.results.genuine" label-width="60px">
+                                                <el-form-item label="图标"><el-input v-model="configForm.results.genuine.icon" /></el-form-item>
+                                                <el-form-item label="标题"><el-input v-model="configForm.results.genuine.title" /></el-form-item>
+                                                <el-form-item label="消息"><el-input v-model="configForm.results.genuine.message" type="textarea" :rows="2" /></el-form-item>
+                                            </el-form>
+                                        </el-card>
+                                    </el-col>
+                                    <el-col :span="8">
+                                        <el-card>
+                                            <template #header><span style="color:#f56c6c;">假冒结果</span></template>
+                                            <el-form :model="configForm.results.fake" label-width="60px">
+                                                <el-form-item label="图标"><el-input v-model="configForm.results.fake.icon" /></el-form-item>
+                                                <el-form-item label="标题"><el-input v-model="configForm.results.fake.title" /></el-form-item>
+                                                <el-form-item label="消息"><el-input v-model="configForm.results.fake.message" type="textarea" :rows="2" /></el-form-item>
+                                            </el-form>
+                                        </el-card>
+                                    </el-col>
+                                    <el-col :span="8">
+                                        <el-card>
+                                            <template #header><span style="color:#e6a23c;">风险提示</span></template>
+                                            <el-form :model="configForm.results.suspicious" label-width="60px">
+                                                <el-form-item label="图标"><el-input v-model="configForm.results.suspicious.icon" /></el-form-item>
+                                                <el-form-item label="标题"><el-input v-model="configForm.results.suspicious.title" /></el-form-item>
+                                                <el-form-item label="消息"><el-input v-model="configForm.results.suspicious.message" type="textarea" :rows="2" /></el-form-item>
+                                            </el-form>
+                                        </el-card>
+                                    </el-col>
+                                </el-row>
+                                <el-divider>详情标签</el-divider>
+                                <el-form :model="configForm.results.details" label-width="120px" style="max-width:500px;">
+                                    <el-form-item label="验证时间"><el-input v-model="configForm.results.details.scanTime" /></el-form-item>
+                                    <el-form-item label="域名信息"><el-input v-model="configForm.results.details.domain" /></el-form-item>
+                                    <el-form-item label="码长度"><el-input v-model="configForm.results.details.codeLength" /></el-form-item>
+                                    <el-form-item label="匹配规则"><el-input v-model="configForm.results.details.ruleName" /></el-form-item>
+                                    <el-form-item label="再次验证按钮"><el-input v-model="configForm.results.details.scanAgain" /></el-form-item>
+                                </el-form>
+                            </el-tab-pane>
+
+                            <el-tab-pane label="提示消息" name="messages">
+                                <el-form :model="configForm.messages" label-width="150px" style="max-width:600px;">
+                                    <el-form-item label="需要同意协议"><el-input v-model="configForm.messages.protocolRequired" /></el-form-item>
+                                    <el-form-item label="请输入溯源码"><el-input v-model="configForm.messages.inputRequired" /></el-form-item>
+                                    <el-form-item label="网络错误"><el-input v-model="configForm.messages.networkError" /></el-form-item>
+                                    <el-form-item label="扫码失败"><el-input v-model="configForm.messages.scanError" /></el-form-item>
+                                </el-form>
+                            </el-tab-pane>
+                        </el-tabs>
+                        <div style="margin-top:20px;text-align:center;">
+                            <el-button type="primary" size="large" @click="saveConfig">保存配置</el-button>
+                            <el-button size="large" @click="previewConfig">预览效果</el-button>
+                        </div>
+                    </div>
+
+                    <!-- ===== 数据导入 ===== -->
+                    <div v-if="activeMenu === 'import'" class="table-container">
+                        <div style="margin-bottom:16px;">
+                            <h3 style="margin:0 0 4px;font-size:16px;font-weight:600;color:var(--text-primary);">扫码数据导入</h3>
+                            <p style="margin:0;color:var(--text-muted);font-size:13px;">上传 Excel 或 CSV 文件，批量导入扫码记录。支持.xlsx/.csv格式，请先下载
+                            <el-link type="primary" href="扫码数据导入模板.xlsx" download style="font-size:13px;">录入模板</el-link>
+                            填写数据。</p>
+                        </div>
+
+                        <el-card shadow="never" style="border:1px solid var(--border);margin-bottom:16px;">
+                            <template #header>
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <el-icon><Upload /></el-icon>
+                                    <span style="font-weight:600;">上传文件</span>
+                                </div>
+                            </template>
+                            <el-upload ref="uploadRef" drag :auto-upload="false" :limit="1"
+                                accept=".xlsx,.xls,.csv"
+                                :on-change="onFileChange"
+                                :file-list="importFileList"
+                                style="width:100%;">
+                                <el-icon style="font-size:40px;color:var(--text-muted);"><Upload /></el-icon>
+                                <div style="margin-top:8px;color:var(--text-muted);font-size:14px;">
+                                    将文件拖拽到此处，或 <em style="color:var(--primary);cursor:pointer;">点击上传</em>
+                                </div>
+                                <template #tip>
+                                    <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">
+                                        支持 .xlsx / .xls / .csv 文件，建议单次不超过 5000 条
+                                    </div>
+                                </template>
+                            </el-upload>
+                            <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                                <el-button type="primary" @click="doImport" :loading="importLoading" :disabled="!importFileList.length">
+                                    <el-icon v-if="!importLoading"><Upload /></el-icon>开始导入
+                                </el-button>
+                                <el-button @click="importFileList = []; importPreview = [];">
+                                    <el-icon><RefreshLeft /></el-icon>清除
+                                </el-button>
+                                <span v-if="importResult" style="font-size:13px;color:var(--success);">
+                                    ✅ 导入完成：导入 {{ importResult.imported }} 条，跳过 {{ importResult.skipped }} 条重复
+                                </span>
+                            </div>
+                        </el-card>
+
+                        <el-card v-if="importPreview.length > 0" shadow="never" style="border:1px solid var(--border);">
+                            <template #header>
+                                <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;">
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <el-icon><Document /></el-icon>
+                                        <span style="font-weight:600;">数据预览（仅显示前10条）</span>
+                                    </div>
+                                    <el-tag type="info">{{ importPreview.length }} 条</el-tag>
+                                </div>
+                            </template>
+                            <el-table :data="importPreview" stripe size="small" max-height="320" border>
+                                <el-table-column prop="qr_content" label="扫码链接" min-width="200" show-overflow-tooltip />
+                                <el-table-column prop="verify_result" label="结果" width="70" align="center">
+                                    <template #default="{row}">
+                                        <el-tag :type="row.verify_result==1?'success':row.verify_result==2?'danger':'warning'" size="small">
+                                            {{ row.verify_result==1?'真':row.verify_result==2?'假':'可疑' }}
+                                        </el-tag>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="scan_time" label="扫码时间" width="160" />
+                                <el-table-column prop="province" label="省份" width="90" align="center" />
+                                <el-table-column prop="city" label="城市" width="90" align="center" />
+                                <el-table-column prop="ip" label="IP" width="130" />
+                                <el-table-column prop="phone" label="手机号" width="120" />
+                                <el-table-column prop="nickname" label="用户" width="100" show-overflow-tooltip />
+                            </el-table>
+                        </el-card>
+                    </div>
+
+                </el-main>
+            </el-container>
+        </el-container>
+
+        <!-- ========== 添加/编辑规则弹窗 ========== -->
+        <el-dialog v-model="ruleDialog.visible" :title="ruleDialog.isEdit ? '编辑规则' : '添加规则'" width="500px">
+            <el-form :model="ruleDialog.form" :rules="ruleDialog.rules" ref="ruleFormRef" label-width="100px">
+                <el-form-item label="规则名称" prop="name">
+                    <el-input v-model="ruleDialog.form.name" placeholder="如：云志5、卡比龙" />
+                </el-form-item>
+                <el-form-item label="域名规则" prop="domainPattern">
+                    <el-input v-model="ruleDialog.form.domainPattern" placeholder="如：yunzhi.co/" />
+                </el-form-item>
+                <el-form-item label="码长度">
+                    <el-input-number v-model="ruleDialog.form.codeLength" :min="1" :max="200" />
+                </el-form-item>
+                <el-form-item label="规则类型">
+                    <el-radio-group v-model="ruleDialog.form.isReal">
+                        <el-radio :label="1">真规则</el-radio>
+                        <el-radio :label="0">假规则</el-radio>
+                    </el-radio-group>
+                </el-form-item>
+                <el-form-item label="是否启用">
+                    <el-switch v-model="ruleDialog.form.enabled" :active-value="1" :inactive-value="0" />
+                </el-form-item>
+                <el-form-item label="备注">
+                    <el-input v-model="ruleDialog.form.description" type="textarea" rows="3" />
+                </el-form-item>
+            </el-form>
+            <template #footer>
+                <el-button @click="ruleDialog.visible = false">取消</el-button>
+                <el-button type="primary" @click="saveRule" :loading="ruleDialog.loading">确定</el-button>
+            </template>
+        </el-dialog>
+
+        <!-- ========== 添加/编辑账号弹窗 ========== -->
+        <el-dialog v-model="accountDialog.visible" :title="accountDialog.isEdit ? '编辑账号' : '添加账号'" width="500px">
+            <el-form :model="accountDialog.form" label-width="100px">
+                <el-form-item label="账号">
+                    <el-input v-model="accountDialog.form.username" :disabled="accountDialog.isEdit" placeholder="请输入账号" />
+                </el-form-item>
+                <el-form-item label="密码">
+                    <el-input v-model="accountDialog.form.password" type="password"
+                        :placeholder="accountDialog.isSuper ? '仅能修改超级管理员密码' : '请输入密码，不修改则留空'" />
+                </el-form-item>
+                <el-form-item label="公司名称">
+                    <el-input v-model="accountDialog.form.company_name" placeholder="请输入公司名称" />
+                </el-form-item>
+                <el-form-item label="标题">
+                    <el-input v-model="accountDialog.form.title" placeholder="请输入标题" />
+                </el-form-item>
+                <el-form-item label="公众号链接">
+                    <el-input v-model="accountDialog.form.gzh_url" placeholder="请输入公众号链接" />
+                </el-form-item>
+                <el-form-item label="允许域名">
+                    <el-input v-model="accountDialog.form.allowed_domains" placeholder="多个用逗号分隔" />
+                </el-form-item>
+                <el-form-item label="状态" v-if="!accountDialog.isSuper">
+                    <el-switch v-model="accountDialog.form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
+                </el-form-item>
+            </el-form>
+            <template #footer>
+                <el-button @click="accountDialog.visible = false">取消</el-button>
+                <el-button type="primary" @click="saveAccount" :loading="accountDialog.loading">确定</el-button>
+            </template>
+        </el-dialog>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, computed, nextTick } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        // API 基础地址
+        const API_BASE = 'http://localhost:8080';
+
+        // 清除旧的登录状态数据（避免脏数据导致问题）
+        (function() {
+            try {
+                var saved = localStorage.getItem('userInfo');
+                if (saved) {
+                    JSON.parse(saved);
+                }
+            } catch(e) {
+                localStorage.removeItem('userInfo');
+                localStorage.removeItem('token');
+                localStorage.removeItem('isLoggedIn');
+            }
+        })();
+
+        createApp({
+            setup() {
+                // ===== 图标注册 =====
+                const { User, Lock, DataLine, Collection, List, Search, Plus, ArrowDown, Setting, CircleCheck, CircleClose, Warning } = ElementPlusIconsVue;
+
+                // ===== 登录相关 =====
+                const isLoggedIn = ref(false);
+                const loginLoading = ref(false);
+                const loginForm = reactive({ username: '', password: '' });
+                const loginRules = {
+                    username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+                    password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+                };
+                const loginFormRef = ref(null);
+                const userInfo = ref({});
+
+                // ===== 菜单 =====
+                const activeMenu = ref(localStorage.getItem('activeMenu') || 'dashboard');
+                const pageTitle = computed(() => {
+                    const titles = {
+                        dashboard: '数据概览',
+                        accounts: '账号管理',
+                        rules: '匹配规则',
+                        records: '扫码记录',
+                        config: '内容配置'
+                    };
+                    return titles[activeMenu.value] || '';
+                });
+
+                // ===== 统计数据 =====
+                const stats = ref({});
+
+                // ===== Dashboard 时段数据 =====
+                const dashTimeRange = reactive({
+                    preset: 'all',
+                    customStart: '',
+                    customEnd: '',
+                    startTime: '',
+                    endTime: ''
+                });
+                const dashPeriodLabel = ref('全部历史统计');
+                const periodStats = reactive({ total: 0, real_count: 0, fake_count: 0, suspicious_count: 0, loading: false });
+                const provinceData = ref([]);
+                const highlightedProvince = ref('');
+                let pieChartInstance = null;
+                let mapChartInstance = null;
+                let chinaMapLoaded = false;
+
+                // ===== 账号管理 =====
+                const accounts = reactive({ list: [], total: 0, loading: false });
+                const accountDialog = reactive({
+                    visible: false, isEdit: false, isSuper: false, loading: false,
+                    form: { id: null, username: '', password: '', real_name: '', company_name: '', title: '', gzh_url: '', allowed_domains: '', status: 1 }
+                });
+
+                // ===== 规则管理 =====
+                const rules = reactive({ list: [], page: 1, pageSize: 20, total: 0, loading: false });
+                const ruleSearch = reactive({ keyword: '' });
+                const ruleDialog = reactive({
+                    visible: false, isEdit: false, loading: false,
+                    form: { name: '', domainPattern: '', codeLength: null, isReal: 1, enabled: 1, description: '' },
+                    rules: {
+                        name: [{ required: true, message: '请输入规则名称', trigger: 'blur' }],
+                        domainPattern: [{ required: true, message: '请输入域名规则', trigger: 'blur' }]
+                    }
+                });
+                const ruleFormRef = ref(null);
+
+                // ===== 扫码记录 =====
+                const records = reactive({ list: [], page: 1, pageSize: 20, total: 0, loading: false });
+                const recordSearch = reactive({
+                    startTime: '', endTime: '', phone: '', verifyResult: '',
+                    extractedCode: '', securityCode: '', province: '', city: '',
+                    ip: '', nickname: '', name: ''
+                });
+
+                // ===== 内容配置 =====
+                const configActiveTab = ref('app');
+                const configForm = reactive({
+                    app: { name: '智能验真系统', slogan: '一物一码 · 溯源验真 · 守护正品', footer: { brand: '智能验真系统', tagline: '安全 · 快速 · 可信' } },
+                    protocol: {
+                        title: '用户协议与隐私政策',
+                        sections: [
+                            { id: 'service', title: '1. 服务说明', content: '本系统为商品溯源验真平台，通过扫描二维码验证商品真伪。' },
+                            { id: 'responsibility', title: '2. 用户责任', content: '用户应确保提供的二维码信息真实有效，不得利用本系统进行任何违法违规活动。' },
+                            { id: 'privacy', title: '3. 隐私保护', content: '我们重视用户隐私保护，仅收集必要的扫码记录信息用于验真服务。' },
+                            { id: 'disclaimer', title: '4. 免责声明', content: '本系统验真结果仅供参考，最终商品真伪以品牌方鉴定为准。' },
+                            { id: 'changes', title: '5. 协议变更', content: '我们保留随时修改本协议的权利，修改后的协议将在系统中公布。' }
+                        ],
+                        buttons: { reject: '不同意', accept: '同意并继续' }
+                    },
+                    home: {
+                        title: '智能验真',
+                        scanButton: { icon: '📷', text: '点击扫描二维码' },
+                        divider: '或手动输入',
+                        input: { placeholder: '输入溯源码...', verifyButton: '验证' }
+                    },
+                    results: {
+                        genuine: { icon: '✓', title: '验真成功', message: '该商品为正品' },
+                        fake: { icon: '✕', title: '验证失败', message: '该商品可能为假冒产品' },
+                        suspicious: { icon: '!', title: '风险提示', message: '该二维码存在异常' },
+                        details: { scanTime: '验证时间', domain: '域名信息', codeLength: '码长度', ruleName: '匹配规则', scanAgain: '再次验证' }
+                    },
+                    messages: {
+                        protocolRequired: '需要同意协议才能使用服务',
+                        inputRequired: '请输入溯源码',
+                        networkError: '验证失败，请检查网络',
+                        scanError: '扫码失败，请手动输入'
+                    }
+                });
+
+                // ===== 数据导入 =====
+                const importFileList = ref([]);
+                const importPreview = ref([]);
+                const importLoading = ref(false);
+                const importResult = ref(null);
+
+                // SheetJS CDN: 已在 HTML head 引入 xlsx.full.min.js
+                const onFileChange = function(file, files) {
+                    importFileList.value = files;
+                    importResult.value = null;
+                    if (!file.raw) return;
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const data = new Uint8Array(e.target.result);
+                            const workbook = XLSX.read(data, { type: 'array' });
+                            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                            const json = XLSX.utils.sheet_to_json(firstSheet);
+                            if (json.length === 0) {
+                                ElMessage.warning('文件中没有数据');
+                                return;
+                            }
+                            // 字段名映射（支持中文和英文列名）
+                            const fieldMap = {
+                                '扫码链接/二维码内容': 'qr_content', '扫码链接': 'qr_content', 'qr_content': 'qr_content',
+                                '扫码时间': 'scan_time', 'scan_time': 'scan_time', '最后扫码时间': 'scan_time',
+                                '验证结果': 'verify_result', '鉴真结果': 'verify_result', 'verify_result': 'verify_result',
+                                '省份': 'province', 'province': 'province',
+                                '城市': 'city', 'city': 'city',
+                                'ip': 'ip', 'IP': 'ip',
+                                '用户': 'nickname', '用户/昵称': 'nickname', 'nickname': 'nickname',
+                                '防伪码': 'security_code', 'security_code': 'security_code',
+                                '产品名称': 'product_name',
+                                '手机号': 'phone', 'phone': 'phone',
+                                'name': 'name', '姓名': 'name',
+                                '门店编码': 'store_code'
+                            };
+                            const mapped = json.slice(0, 200).map(function(row) {
+                                const rec = {};
+                                Object.keys(row).forEach(function(k) {
+                                    var field = fieldMap[k] || k;
+                                    rec[field] = row[k];
+                                });
+                                // 归一化验真结果
+                                if (rec.verify_result !== undefined && rec.verify_result !== null) {
+                                    var v = String(rec.verify_result).trim();
+                                    if (v === '真品' || v === '正品' || v === '1' || v === '真') rec.verify_result = 1;
+                                    else if (v === '假冒' || v === '假货' || v === '2' || v === '假') rec.verify_result = 2;
+                                    else if (v === '可疑' || v === '3') rec.verify_result = 3;
+                                    else rec.verify_result = parseInt(v) || 0;
+                                }
+                                // 归一化时间格式
+                                if (rec.scan_time && typeof rec.scan_time === 'number') {
+                                    var d = new Date((rec.scan_time - 25569) * 86400 * 1000);
+                                    rec.scan_time = d.toLocaleString('zh-CN');
+                                }
+                                return rec;
+                            });
+                            importPreview.value = mapped;
+                            ElMessage.success('已解析 ' + mapped.length + ' 条数据，请确认后点击"开始导入"');
+                        } catch(err) {
+                            ElMessage.error('文件解析失败：' + err.message);
+                        }
+                    };
+                    reader.readAsArrayBuffer(file.raw);
+                };
+
+                const doImport = async function() {
+                    if (importPreview.value.length === 0) {
+                        ElMessage.warning('请先上传文件');
+                        return;
+                    }
+                    importLoading.value = true;
+                    try {
+                        const res = await fetch(API_BASE + '/api/import', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(importPreview.value)
+                        }).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            importResult.value = res.data;
+                            ElMessage.success('导入完成！共 ' + res.data.imported + ' 条，已跳过 ' + res.data.skipped + ' 条重复');
+                            importFileList.value = [];
+                            importPreview.value = [];
+                        } else {
+                            ElMessage.error(res.message || '导入失败');
+                        }
+                    } catch(e) {
+                        ElMessage.error('网络错误：' + e.message);
+                    } finally {
+                        importLoading.value = false;
+                    }
+                };
+
+                // =========================================================
+                //  方法定义
+                // =========================================================
+
+                // --- 登录 ---
+                const handleLogin = async () => {
+                    if (!loginFormRef.value) return;
+                    try {
+                        const valid = await loginFormRef.value.validate();
+                        if (!valid) return;
+                    } catch(e) {
+                        return;
+                    }
+
+                    loginLoading.value = true;
+                    try {
+                        const res = await fetch(API_BASE + '/api/admin/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(loginForm)
+                        }).then(function(r) { return r.json(); });
+
+                        if (res.code === 200) {
+                            userInfo.value = res.data.user || {};
+                            localStorage.setItem('token', res.data.token || '');
+                            localStorage.setItem('userInfo', JSON.stringify(userInfo.value));
+                            localStorage.setItem('isLoggedIn', 'true');
+                            isLoggedIn.value = true;
+                            ElMessage.success('登录成功');
+                            initDashboardCharts();
+                        } else {
+                            ElMessage.error(res.message || '登录失败');
+                        }
+                    } catch (e) {
+                        ElMessage.error('网络错误，请稍后重试');
+                    } finally {
+                        loginLoading.value = false;
+                    }
+                };
+
+                // --- 退出 ---
+                const handleCommand = function(cmd) {
+                    if (cmd === 'logout') {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('userInfo');
+                        localStorage.removeItem('isLoggedIn');
+                        isLoggedIn.value = false;
+                        userInfo.value = {};
+                        ElMessage.success('已退出登录');
+                    }
+                };
+
+                // --- 菜单切换 ---
+                const handleMenuSelect = function(index) {
+                    activeMenu.value = index;
+                    localStorage.setItem('activeMenu', index);
+                    if (index === 'dashboard') initDashboardCharts();
+                    if (index === 'accounts') loadAccounts();
+                    if (index === 'rules') loadRules();
+                    if (index === 'records') loadRecords();
+                };
+
+                // --- 加载统计 ---
+                const loadStats = async function() {
+                    try {
+                        const res = await fetch(API_BASE + '/api/statistics').then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            stats.value = res.data || {};
+                        }
+                    } catch (e) {
+                        console.error('加载统计失败', e);
+                    }
+                };
+
+                // --- Dashboard 时段统计 ---
+                const normalizeProvince = function(name) {
+                    if (!name) return null;
+                    return name.replace(/省|市|自治区|壮族|维吾尔|回族|特别行政区/g, '').trim();
+                };
+
+                const onDashPresetChange = function(val) {
+                    if (val !== 'custom') {
+                        queryDashPeriodData();
+                    }
+                };
+
+                const queryDashPeriodData = async function() {
+                    var preset = dashTimeRange.preset;
+                    var now = new Date();
+                    var startTime = '';
+                    var endTime = '';
+                    var pad2 = function(n) { return String(n).padStart(2, '0'); };
+                    var fmtDate = function(d) {
+                        return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+                    };
+
+                    if (preset === 'today') {
+                        startTime = now.getFullYear() + '-' + pad2(now.getMonth()+1) + '-' + pad2(now.getDate()) + ' 00:00:00';
+                        endTime = fmtDate(now);
+                        dashPeriodLabel.value = '今日统计';
+                    } else if (preset === 'week') {
+                        var weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                        startTime = weekAgo.getFullYear() + '-' + pad2(weekAgo.getMonth()+1) + '-' + pad2(weekAgo.getDate()) + ' 00:00:00';
+                        endTime = fmtDate(now);
+                        dashPeriodLabel.value = '近7天统计';
+                    } else if (preset === 'month') {
+                        var monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                        startTime = monthAgo.getFullYear() + '-' + pad2(monthAgo.getMonth()+1) + '-' + pad2(monthAgo.getDate()) + ' 00:00:00';
+                        endTime = fmtDate(now);
+                        dashPeriodLabel.value = '近30天统计';
+                    } else if (preset === 'custom') {
+                        if (!dashTimeRange.customStart || !dashTimeRange.customEnd) {
+                            ElMessage.warning('请选择自定义时间范围');
+                            return;
+                        }
+                        startTime = dashTimeRange.customStart;
+                        endTime = dashTimeRange.customEnd;
+                        dashPeriodLabel.value = startTime.substring(0,10) + ' 至 ' + endTime.substring(0,10);
+                    } else {
+                        dashPeriodLabel.value = '全部历史统计';
+                    }
+
+                    dashTimeRange.startTime = startTime;
+                    dashTimeRange.endTime = endTime;
+                    await loadPeriodStats(startTime, endTime);
+                };
+
+                const loadPeriodStats = async function(startTime, endTime) {
+                    periodStats.loading = true;
+                    try {
+                        var params = new URLSearchParams({ page: 1, pageSize: 10000 });
+                        if (startTime) params.append('startTime', startTime);
+                        if (endTime) params.append('endTime', endTime);
+                        const res = await fetch(API_BASE + '/api/records?' + params).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            var list = res.data.list || [];
+                            var total = 0, real_count = 0, fake_count = 0, suspicious_count = 0;
+                            var provinceMap = {};
+
+                            list.forEach(function(item) {
+                                total++;
+                                if (item.verify_result === 1) real_count++;
+                                else if (item.verify_result === 2) fake_count++;
+                                else if (item.verify_result === 3) suspicious_count++;
+
+                                if (item.province) {
+                                    var prov = item.province;
+                                    if (!provinceMap[prov]) {
+                                        provinceMap[prov] = { province: prov, count: 0, real_count: 0, fake_count: 0 };
+                                    }
+                                    provinceMap[prov].count++;
+                                    if (item.verify_result === 1) provinceMap[prov].real_count++;
+                                    else if (item.verify_result === 2) provinceMap[prov].fake_count++;
+                                }
+                            });
+
+                            periodStats.total = total;
+                            periodStats.real_count = real_count;
+                            periodStats.fake_count = fake_count;
+                            periodStats.suspicious_count = suspicious_count;
+
+                            provinceData.value = Object.values(provinceMap).sort(function(a, b) { return b.count - a.count; });
+
+                            nextTick(function() {
+                                renderPieChart();
+                                if (chinaMapLoaded) {
+                                    renderMapChart();
+                                } else {
+                                    loadChinaMap();
+                                }
+                            });
+                        }
+                    } catch (e) {
+                        console.error('加载时段统计失败', e);
+                        ElMessage.error('加载数据失败');
+                    } finally {
+                        periodStats.loading = false;
+                    }
+                };
+
+                const renderPieChart = function() {
+                    var dom = document.getElementById('pieChart');
+                    if (!dom) return;
+                    if (pieChartInstance) pieChartInstance.dispose();
+                    pieChartInstance = echarts.init(dom);
+                    pieChartInstance.setOption({
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: '{b}: {c} ({d}%)',
+                            backgroundColor: 'rgba(30,27,75,0.9)',
+                            borderColor: 'rgba(99,102,241,0.3)',
+                            borderWidth: 1,
+                            textStyle: { color: '#fff', fontSize: 13 }
+                        },
+                        legend: {
+                            bottom: '2%', left: 'center',
+                            textStyle: { color: '#64748B', fontSize: 12 },
+                            itemWidth: 10, itemHeight: 10,
+                            icon: 'circle'
+                        },
+                        series: [{
+                            type: 'pie',
+                            radius: ['42%', '68%'],
+                            center: ['50%', '48%'],
+                            avoidLabelOverlap: false,
+                            itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 },
+                            label: {
+                                show: true,
+                                formatter: function(p) { return p.percent > 0 ? p.name + '\n' + p.percent.toFixed(1) + '%' : ''; },
+                                fontSize: 12, color: '#1E293B', lineHeight: 18
+                            },
+                            emphasis: {
+                                label: { show: true, fontSize: 14, fontWeight: 'bold' },
+                                itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0,0,0,0.2)' }
+                            },
+                            data: [
+                                { value: periodStats.real_count, name: '真品', itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#34D399'},{offset:1,color:'#10B981'}]) } },
+                                { value: periodStats.fake_count, name: '假冒', itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#F87171'},{offset:1,color:'#EF4444'}]) } },
+                                { value: periodStats.suspicious_count, name: '可疑', itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#FBBF24'},{offset:1,color:'#F59E0B'}]) } }
+                            ]
+                        }]
+                    });
+                };
+
+                const loadChinaMap = async function() {
+                    try {
+                        const response = await fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json');
+                        const chinaJson = await response.json();
+                        // 过滤掉九段线（南海诸岛小地图）
+                        if (chinaJson.features) {
+                            chinaJson.features = chinaJson.features.filter(function(f) {
+                                var name = f.properties && f.properties.name;
+                                return name !== '南海诸岛' && name !== '南沙群岛';
+                            });
+                        }
+                        echarts.registerMap('china', chinaJson);
+                        chinaMapLoaded = true;
+                        renderMapChart();
+                    } catch(e) {
+                        console.error('加载地图失败', e);
+                        ElMessage.warning('中国地图数据加载失败，请检查网络');
+                    }
+                };
+
+                const renderMapChart = function() {
+                    var dom = document.getElementById('mapChart');
+                    if (!dom) return;
+                    if (mapChartInstance) mapChartInstance.dispose();
+                    mapChartInstance = echarts.init(dom);
+                    var mapData = provinceData.value.map(function(item) {
+                        return { name: normalizeProvince(item.province), value: item.count };
+                    });
+                    var maxVal = mapData.length > 0 ? Math.max.apply(null, mapData.map(function(d) { return d.value; })) : 1;
+                    if (maxVal < 1) maxVal = 1;
+
+                    mapChartInstance.setOption({
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(30,27,75,0.92)',
+                            borderColor: 'rgba(99,102,241,0.4)',
+                            borderWidth: 1,
+                            padding: [10, 14],
+                            textStyle: { color: '#fff', fontSize: 13 },
+                            formatter: function(params) {
+                                var provName = params.name;
+                                // 查找完整省份数据
+                                var found = provinceData.value.find(function(p) {
+                                    return normalizeProvince(p.province) === provName;
+                                });
+                                if (found) {
+                                    var fakeRate = found.count > 0 ? (found.fake_count / found.count * 100).toFixed(1) : '0.0';
+                                    return '<div style="font-weight:700;font-size:14px;margin-bottom:8px;">' + found.province + '</div>' +
+                                        '<div style="display:flex;flex-direction:column;gap:4px;">' +
+                                        '<span>总扫码：<b style="color:#818CF8">' + found.count + '</b></span>' +
+                                        '<span>真品：<b style="color:#34D399">' + found.real_count + '</b></span>' +
+                                        '<span>假冒：<b style="color:#F87171">' + found.fake_count + '</b></span>' +
+                                        '<span>假冒率：<b style="color:' + (parseFloat(fakeRate)>30?'#F87171':'#34D399') + '">' + fakeRate + '%</b></span>' +
+                                        '</div>';
+                                }
+                                return '<b>' + provName + '</b><br/>暂无数据';
+                            }
+                        },
+                        visualMap: {
+                            min: 0, max: maxVal,
+                            left: 20, bottom: 20,
+                            text: ['多', '少'],
+                            textStyle: { color: '#64748B', fontSize: 12 },
+                            inRange: {
+                                color: ['#EEF2FF', '#C7D2FE', '#A5B4FC', '#6366F1', '#3730A3']
+                            },
+                            calculable: true,
+                            orient: 'vertical',
+                            itemWidth: 14,
+                            itemHeight: 100,
+                            handleStyle: { color: '#4F46E5' }
+                        },
+                        series: [{
+                            type: 'map',
+                            map: 'china',
+                            roam: true,
+                            // 预设 2 倍缩放，居中
+                            zoom: 1.4,
+                            center: [105, 38],
+                            label: {
+                                show: true,
+                                fontSize: 10,
+                                color: '#475569',
+                                formatter: function(p) {
+                                    // 只显示有数据的省份名
+                                    return p.value > 0 ? p.name : p.name;
+                                }
+                            },
+                            itemStyle: {
+                                areaColor: '#EEF2FF',
+                                borderColor: '#C7D2FE',
+                                borderWidth: 0.8
+                            },
+                            emphasis: {
+                                label: { show: true, color: '#1E1B4B', fontWeight: 700 },
+                                itemStyle: { areaColor: '#818CF8', shadowBlur: 10, shadowColor: 'rgba(79,70,229,0.4)' }
+                            },
+                            select: {
+                                itemStyle: { areaColor: '#4F46E5' },
+                                label: { color: '#fff', fontWeight: 700 }
+                            },
+                            data: mapData
+                        }]
+                    });
+
+                    // 地图点击联动：高亮表格对应行，并滚动到该行
+                    mapChartInstance.on('click', function(params) {
+                        if (params.componentType === 'series') {
+                            var clickedName = params.name;
+                            highlightedProvince.value = clickedName;
+                            // 滚动对应行到可见区域
+                            nextTick(function() {
+                                var table = document.getElementById('rankTable');
+                                if (!table) return;
+                                var rows = table.querySelectorAll('tbody tr');
+                                rows.forEach(function(row) {
+                                    if (row.classList.contains('row-highlight')) {
+                                        row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                    }
+                                });
+                            });
+                        }
+                    });
+                };
+
+                const initDashboardCharts = function() {
+                    queryDashPeriodData();
+                };
+
+                // --- 账号管理 ---
+                const loadAccounts = async function() {
+                    accounts.loading = true;
+                    try {
+                        const res = await fetch(API_BASE + '/api/admin/users').then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            accounts.list = res.data.list || [];
+                            accounts.total = res.data.total || 0;
+                        }
+                    } catch (e) {
+                        console.error('加载账号失败', e);
+                    } finally {
+                        accounts.loading = false;
+                    }
+                };
+
+                const showAddAccountDialog = function() {
+                    accountDialog.isEdit = false;
+                    accountDialog.isSuper = false;
+                    accountDialog.form = { id: null, username: '', password: '', real_name: '', company_name: '', title: '', gzh_url: '', allowed_domains: '', status: 1 };
+                    accountDialog.visible = true;
+                };
+
+                const editAccount = function(row) {
+                    accountDialog.isEdit = true;
+                    accountDialog.isSuper = row.is_super === 1;
+                    accountDialog.form = { id: row.id, username: row.username, password: '', real_name: row.real_name || '', company_name: row.company_name || '', title: row.title || '', gzh_url: row.gzh_url || '', allowed_domains: row.allowed_domains || '', status: row.status };
+                    accountDialog.visible = true;
+                };
+
+                const saveAccount = async function() {
+                    if (!accountDialog.form.username) { ElMessage.warning('请输入账号'); return; }
+                    if (!accountDialog.isEdit && !accountDialog.form.password) { ElMessage.warning('请输入密码'); return; }
+                    accountDialog.loading = true;
+                    try {
+                        var url = API_BASE + '/api/admin/users';
+                        var method = 'POST';
+                        if (accountDialog.isEdit) {
+                            url = API_BASE + '/api/admin/users/' + accountDialog.form.id;
+                            method = 'PUT';
+                        }
+                        const res = await fetch(url, {
+                            method: method,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(accountDialog.form)
+                        }).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            ElMessage.success(accountDialog.isEdit ? '修改成功' : '添加成功');
+                            accountDialog.visible = false;
+                            loadAccounts();
+                        } else {
+                            ElMessage.error(res.message || '操作失败');
+                        }
+                    } catch (e) {
+                        ElMessage.error('网络错误');
+                    } finally {
+                        accountDialog.loading = false;
+                    }
+                };
+
+                const deleteAccount = async function(row) {
+                    try {
+                        await ElMessageBox.confirm('确定要删除该账号吗？', '提示', { type: 'warning' });
+                        const res = await fetch(API_BASE + '/api/admin/users/' + row.id, { method: 'DELETE' }).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            ElMessage.success('删除成功');
+                            loadAccounts();
+                        } else {
+                            ElMessage.error(res.message || '删除失败');
+                        }
+                    } catch (e) {
+                        if (e !== 'cancel') ElMessage.error('删除失败');
+                    }
+                };
+
+                // --- 规则管理 ---
+                const loadRules = async function() {
+                    rules.loading = true;
+                    try {
+                        var params = new URLSearchParams({ page: rules.page, pageSize: rules.pageSize, keyword: ruleSearch.keyword });
+                        const res = await fetch(API_BASE + '/api/rules?' + params).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            rules.list = res.data.list || [];
+                            rules.total = (res.data.pagination && res.data.pagination.total) || 0;
+                        }
+                    } catch (e) {
+                        ElMessage.error('加载规则失败');
+                    } finally {
+                        rules.loading = false;
+                    }
+                };
+
+                const showAddRuleDialog = function(isReal) {
+                    ruleDialog.isEdit = false;
+                    ruleDialog.form = { name: '', domainPattern: '', codeLength: null, isReal: isReal || 1, enabled: 1, description: '' };
+                    ruleDialog.visible = true;
+                };
+
+                const editRule = function(row) {
+                    ruleDialog.isEdit = true;
+                    ruleDialog.form = { id: row.id, name: row.name, domainPattern: row.domain_pattern, codeLength: row.code_length, isReal: row.is_real, enabled: row.enabled, description: row.description };
+                    ruleDialog.visible = true;
+                };
+
+                const saveRule = async function() {
+                    if (!ruleFormRef.value) return;
+                    try {
+                        const valid = await ruleFormRef.value.validate();
+                        if (!valid) return;
+                    } catch(e) {
+                        return;
+                    }
+                    ruleDialog.loading = true;
+                    try {
+                        var url = ruleDialog.isEdit ? API_BASE + '/api/rules/' + ruleDialog.form.id : API_BASE + '/api/rules';
+                        var method = ruleDialog.isEdit ? 'PUT' : 'POST';
+                        const res = await fetch(url, {
+                            method: method,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(ruleDialog.form)
+                        }).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            ElMessage.success(ruleDialog.isEdit ? '更新成功' : '创建成功');
+                            ruleDialog.visible = false;
+                            loadRules();
+                        } else {
+                            ElMessage.error(res.message || '操作失败');
+                        }
+                    } catch (e) {
+                        ElMessage.error('网络错误');
+                    } finally {
+                        ruleDialog.loading = false;
+                    }
+                };
+
+                const deleteRule = function(row) {
+                    ElMessageBox.confirm('确定删除该规则吗？', '提示', {
+                        confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning'
+                    }).then(async function() {
+                        try {
+                            const res = await fetch(API_BASE + '/api/rules/' + row.id, { method: 'DELETE' }).then(function(r) { return r.json(); });
+                            if (res.code === 200) { ElMessage.success('删除成功'); loadRules(); }
+                        } catch (e) { ElMessage.error('删除失败'); }
+                    }).catch(function() {});
+                };
+
+                const toggleRuleStatus = async function(id, enabled) {
+                    try {
+                        const res = await fetch(API_BASE + '/api/rules/' + id + '/toggle', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ enabled: enabled })
+                        }).then(function(r) { return r.json(); });
+                        if (res.code === 200) { ElMessage.success(enabled ? '已启用' : '已停用'); }
+                    } catch (e) { ElMessage.error('操作失败'); }
+                };
+
+                // --- 扫码记录 ---
+                const loadRecords = async function() {
+                    records.loading = true;
+                    try {
+                        var params = new URLSearchParams({ page: records.page, pageSize: records.pageSize });
+                        if (recordSearch.startTime) params.append('startTime', recordSearch.startTime);
+                        if (recordSearch.endTime) params.append('endTime', recordSearch.endTime);
+                        if (recordSearch.phone) params.append('phone', recordSearch.phone);
+                        if (recordSearch.verifyResult !== '') params.append('verifyResult', recordSearch.verifyResult);
+                        if (recordSearch.extractedCode) params.append('extractedCode', recordSearch.extractedCode);
+                        if (recordSearch.securityCode) params.append('securityCode', recordSearch.securityCode);
+                        if (recordSearch.province) params.append('province', recordSearch.province);
+                        if (recordSearch.city) params.append('city', recordSearch.city);
+                        if (recordSearch.ip) params.append('ip', recordSearch.ip);
+                        if (recordSearch.nickname) params.append('nickname', recordSearch.nickname);
+                        if (recordSearch.name) params.append('name', recordSearch.name);
+                        const res = await fetch(API_BASE + '/api/records?' + params).then(function(r) { return r.json(); });
+                        if (res.code === 200) {
+                            records.list = res.data.list || [];
+                            records.total = (res.data.pagination && res.data.pagination.total) || 0;
+                        }
+                    } catch (e) {
+                        ElMessage.error('加载记录失败');
+                    } finally {
+                        records.loading = false;
+                    }
+                };
+
+                const resetRecordSearch = function() {
+                    recordSearch.startTime = '';
+                    recordSearch.endTime = '';
+                    recordSearch.phone = '';
+                    recordSearch.verifyResult = '';
+                    recordSearch.extractedCode = '';
+                    recordSearch.securityCode = '';
+                    recordSearch.province = '';
+                    recordSearch.city = '';
+                    recordSearch.ip = '';
+                    recordSearch.nickname = '';
+                    recordSearch.name = '';
+                    records.page = 1;
+                    loadRecords();
+                };
+
+                const exportToCSV = function(data, filename) {
+                    if (!data || data.length === 0) { ElMessage.warning('没有数据可导出'); return; }
+                    var headers = ['序号', 'ID', '手机号', '昵称', '溯源码', '防伪码', '省份', '城市', '鉴定结果', 'IP', '二维码链接', '扫码时间'];
+                    var rows = data.map(function(item, index) {
+                        return [index + 1, item.id, item.phone || '', item.nickname || '', item.extracted_code || '', item.security_code || '', item.province || '', item.city || '', item.verify_result === 1 ? '真' : '假', item.ip || '', item.qr_content || '', item.scan_time || ''];
+                    });
+                    var csvContent = '\uFEFF';
+                    csvContent += headers.join(',') + '\n';
+                    rows.forEach(function(row) {
+                        csvContent += row.map(function(cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+                    });
+                    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    var link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = filename;
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                    ElMessage.success('下载成功');
+                };
+
+                const downloadRecords = function(type) {
+                    if (type === 'current') {
+                        exportToCSV(records.list, '扫码记录_第' + records.page + '页_' + new Date().toLocaleDateString() + '.csv');
+                    } else {
+                        ElMessage.info('正在准备全部数据下载...');
+                        (async function() {
+                            try {
+                                var params = new URLSearchParams({ page: 1, pageSize: 10000 });
+                                if (recordSearch.startTime) params.append('startTime', recordSearch.startTime);
+                                if (recordSearch.endTime) params.append('endTime', recordSearch.endTime);
+                                if (recordSearch.phone) params.append('phone', recordSearch.phone);
+                                if (recordSearch.verifyResult !== '') params.append('verifyResult', recordSearch.verifyResult);
+                                if (recordSearch.extractedCode) params.append('extractedCode', recordSearch.extractedCode);
+                                if (recordSearch.securityCode) params.append('securityCode', recordSearch.securityCode);
+                                if (recordSearch.province) params.append('province', recordSearch.province);
+                                if (recordSearch.city) params.append('city', recordSearch.city);
+                                if (recordSearch.ip) params.append('ip', recordSearch.ip);
+                                if (recordSearch.nickname) params.append('nickname', recordSearch.nickname);
+                                if (recordSearch.name) params.append('name', recordSearch.name);
+                                const res = await fetch(API_BASE + '/api/records?' + params).then(function(r) { return r.json(); });
+                                if (res.code === 200) {
+                                    exportToCSV(res.data.list, '扫码记录_全部_' + new Date().toLocaleDateString() + '.csv');
+                                }
+                            } catch (e) { ElMessage.error('下载失败'); }
+                        })();
+                    }
+                };
+
+                const getResultType = function(result) {
+                    return { 1: 'success', 2: 'danger', 3: 'warning' }[result] || 'info';
+                };
+                const getResultText = function(result) {
+                    return { 1: '真品', 2: '假冒', 3: '可疑' }[result] || '未知';
+                };
+
+                // --- 内容配置方法 ---
+                const addProtocolSection = function() {
+                    configForm.protocol.sections.push({ id: 'section_' + Date.now(), title: '', content: '' });
+                };
+
+                const removeProtocolSection = function(index) {
+                    if (configForm.protocol.sections.length <= 1) {
+                        ElMessage.warning('至少需要保留一个章节');
+                        return;
+                    }
+                    configForm.protocol.sections.splice(index, 1);
+                };
+
+                const saveConfig = function() {
+                    try {
+                        var blob = new Blob([JSON.stringify(configForm, null, 2)], { type: 'application/json' });
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'content.json';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        ElMessage.success('配置已保存，请替换 config/content.json 文件');
+                    } catch (error) {
+                        ElMessage.error('保存失败');
+                    }
+                };
+
+                const previewConfig = function() {
+                    window.open('/h5/index.html', '_blank');
+                };
+
+                // ===== 初始化 =====
+                onMounted(function() {
+                    // 窗口 resize 时图表自适应
+                    window.addEventListener('resize', function() {
+                        if (pieChartInstance) pieChartInstance.resize();
+                        if (mapChartInstance) mapChartInstance.resize();
+                    });
+                    // 从 localStorage 恢复登录状态
+                    var token = localStorage.getItem('token');
+                    var savedUser = localStorage.getItem('userInfo');
+                    if (token && savedUser) {
+                        try {
+                            userInfo.value = JSON.parse(savedUser);
+                            isLoggedIn.value = true;
+                            var currentMenu = activeMenu.value;
+                            if (currentMenu === 'dashboard') initDashboardCharts();
+                            if (currentMenu === 'accounts') loadAccounts();
+                            if (currentMenu === 'rules') loadRules();
+                            if (currentMenu === 'records') loadRecords();
+                        } catch(e) {
+                            localStorage.removeItem('token');
+                            localStorage.removeItem('userInfo');
+                            localStorage.removeItem('isLoggedIn');
+                            isLoggedIn.value = false;
+                        }
+                    }
+                });
+
+                // ===== 返回所有模板需要的数据和方法 =====
+                return {
+                    User, Lock, DataLine, Collection, List, Search, Plus, ArrowDown, Setting, CircleCheck, CircleClose, Warning, Upload, UploadFilled, Document, RefreshLeft,
+                    isLoggedIn, loginLoading, loginForm, loginRules, loginFormRef, userInfo,
+                    handleLogin, handleCommand,
+                    activeMenu, pageTitle, handleMenuSelect,
+                    stats,
+                    dashTimeRange, dashPeriodLabel, periodStats, provinceData, highlightedProvince,
+                    onDashPresetChange, queryDashPeriodData, normalizeProvince,
+                    accounts, accountDialog, loadAccounts, showAddAccountDialog, editAccount, saveAccount, deleteAccount,
+                    rules, ruleSearch, ruleDialog, ruleFormRef, loadRules, showAddRuleDialog, editRule, saveRule, deleteRule, toggleRuleStatus,
+                    records, recordSearch, loadRecords, resetRecordSearch, downloadRecords, getResultType, getResultText,
+                    configActiveTab, configForm, addProtocolSection, removeProtocolSection, saveConfig, previewConfig,
+                    importFileList, importPreview, importLoading, importResult, onFileChange, doImport
+                };
+            }
+        }).use(ElementPlus).mount('#app');
+    </script>
+</body>
+</html>
